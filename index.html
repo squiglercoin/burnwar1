@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🔥 Squigler Burn War 🔥</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #0d0d0d;
+            color: #f9f9f9;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 0.2em;
+        }
+        .burn-info {
+            font-size: 1.2em;
+            margin-bottom: 1em;
+        }
+        table {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            border-collapse: collapse;
+            background: #1a1a1a;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+        th, td {
+            padding: 12px 15px;
+            border: 1px solid #444;
+        }
+        th {
+            background-color: #ff6600;
+        }
+        tr:nth-child(even) {
+            background-color: #2a2a2a;
+        }
+        a {
+            color: #66ccff;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .refresh-button {
+            margin: 20px auto;
+            padding: 10px 20px;
+            font-size: 1em;
+            background-color: #ff6600;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .refresh-button:hover {
+            background-color: #ff8533;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔥 Squigler Burn War 🔥</h1>
+    <p class="burn-info">Burn your $SQUIG tokens by sending them to the Ethereum burn address below.</p>
+    <p class="burn-info"><strong>Official Burn Address:</strong> <code>0x0000000000000000000000000000000000000000</code></p>
+    <p class="burn-info">All burns are tracked live and ranked by address. Top burner wins profile pic rights for 7 days!</p>
+    <button class="refresh-button" onclick="fetchBurnData()">🔁 Refresh Leaderboard</button>
+    <p id="total-burned">Total Burned: Loading...</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Rank</th>
+                <th>Address</th>
+                <th>Amount Burned</th>
+                <th>Txn</th>
+            </tr>
+        </thead>
+        <tbody id="leaderboard">
+            <tr><td colspan="4">Loading leaderboard...</td></tr>
+        </tbody>
+    </table>
+
+    <script>
+        const burnAddress = "0x0000000000000000000000000000000000000000";
+        const tokenAddress = "0x904DC6D841265dD5B01A0D09D10e2808eba61200"; // $SQUIG token address
+
+        async function fetchBurnData() {
+            const leaderboard = document.getElementById("leaderboard");
+            const totalBurnedElement = document.getElementById("total-burned");
+            leaderboard.innerHTML = "<tr><td colspan='4'>Loading...</td></tr>";
+
+            try {
+                const response = await fetch(`https://api.etherscan.io/api?module=account&action=tokentx&contractaddress=${tokenAddress}&address=${burnAddress}&page=1&offset=100&sort=desc&apikey=YourApiKeyToken`);
+                const data = await response.json();
+
+                if (!data.result || data.result.length === 0) {
+                    leaderboard.innerHTML = "<tr><td colspan='4'>No burns found.</td></tr>";
+                    totalBurnedElement.innerText = "Total Burned: 0 SQUIG";
+                    return;
+                }
+
+                let burnMap = {};
+                let totalBurned = 0;
+
+                data.result.forEach(tx => {
+                    const from = tx.from.toLowerCase();
+                    const amount = parseFloat(tx.value) / 1e18;
+                    totalBurned += amount;
+                    if (!burnMap[from]) {
+                        burnMap[from] = { amount: 0, txns: [] };
+                    }
+                    burnMap[from].amount += amount;
+                    burnMap[from].txns.push(tx.hash);
+                });
+
+                const sortedBurners = Object.entries(burnMap)
+                    .sort(([, a], [, b]) => b.amount - a.amount)
+                    .map(([address, info], index) => {
+                        const txLink = `https://etherscan.io/tx/${info.txns[0]}`;
+                        return `<tr>
+                            <td>#${index + 1}</td>
+                            <td><a href='https://etherscan.io/address/${address}' target='_blank'>${address.slice(0, 6)}...${address.slice(-4)}</a></td>
+                            <td>${info.amount.toFixed(2)} SQUIG</td>
+                            <td><a href="${txLink}" target="_blank">🔗</a></td>
+                        </tr>`;
+                    });
+
+                leaderboard.innerHTML = sortedBurners.join("");
+                totalBurnedElement.innerText = `Total Burned: ${totalBurned.toFixed(2)} SQUIG`;
+            } catch (err) {
+                leaderboard.innerHTML = "<tr><td colspan='4'>Error loading data.</td></tr>";
+                totalBurnedElement.innerText = "Total Burned: Error";
+            }
+        }
+
+        fetchBurnData();
+    </script>
+</body>
+</html>
